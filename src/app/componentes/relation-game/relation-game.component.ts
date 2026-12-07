@@ -152,7 +152,7 @@ export class RelationGameComponent implements AfterViewInit {
   // =========================================================
   // ORDEN DE LAS PALABRAS
   // =========================================================
-  wordOrder: 'random' | 'original' | 'ascending' | 'descending' = 'random';
+  wordOrder: 'random' | 'original' | 'decreciente' | 'ascending' | 'descending' = 'random';
 
   // =========================================================
   // CONFIGURACIÓN DEL TRADUCTOR DE VOZ
@@ -708,6 +708,17 @@ export class RelationGameComponent implements AfterViewInit {
           const ordenA = Number.isFinite(fechaA) ? fechaA : 0;
           const ordenB = Number.isFinite(fechaB) ? fechaB : 0;
           return ordenA - ordenB;
+        });
+        break;
+      
+      case 'decreciente':
+        // Ordenar de manera decreciente según la fecha de creación
+        preparedPairs.sort((a, b) => {
+          const fechaA = Number(a.fechaYHoraDeCreacion);
+          const fechaB = Number(b.fechaYHoraDeCreacion);
+          const ordenA = Number.isFinite(fechaA) ? fechaA : 0;
+          const ordenB = Number.isFinite(fechaB) ? fechaB : 0;
+          return ordenB - ordenA;
         });
         break;
 

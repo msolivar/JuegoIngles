@@ -113,7 +113,7 @@ export class OrdenarPalabrasComponent {
   // Dashboard de configuración
   gameStarted = false;
   reviewType: 'right' | 'meaning' = 'right';
-  wordOrder: 'random' | 'original' | 'ascending' | 'descending' = 'random';
+  wordOrder: 'random' | 'original' | 'decreciente' | 'ascending' | 'descending' = 'random';
 
   // =========================================================
   // MENSAJE DE VALIDACIÓN DE CATEGORÍA
@@ -620,6 +620,16 @@ export class OrdenarPalabrasComponent {
           return ordenA - ordenB;
         });
         break;
+
+      case 'decreciente':
+        orderedPairs.sort((a, b) => {
+          const fechaA = Number(a.fechaYHoraDeCreacion);
+          const fechaB = Number(b.fechaYHoraDeCreacion);
+          const ordenA = Number.isFinite(fechaA) ? fechaA : 0;
+          const ordenB = Number.isFinite(fechaB) ? fechaB : 0;
+          return ordenB - ordenA;
+        });
+      break;
 
       // ===================================================
       // ASCENDENTE A → Z
