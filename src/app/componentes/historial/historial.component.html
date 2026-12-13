@@ -1,0 +1,314 @@
+<div class="contenedor">
+    <!-- FILTROS -->
+
+    <!-- FILTROS Y PAGINACIÓN -->
+
+    <div class="tarjeta">
+        <h2>Historial de actividades</h2>
+
+        <!-- BUSCADOR -->
+
+        <div class="campo">
+            <label for="textoBusqueda" class="titulo-buscador">
+                🔎 Buscar actividad
+            </label>
+
+            <div class="buscador-grupo">
+                <input type="text" id="textoBusqueda" [(ngModel)]="textoBusqueda" (ngModelChange)="cambiarFiltro()"
+                    placeholder="Buscar por descripción de la actividad..." autocomplete="off" />
+
+                <button type="button" class="btn-limpiar" *ngIf="textoBusqueda" (click)="limpiarBusqueda()">
+                    ✕
+                </button>
+            </div>
+        </div>
+
+        <!-- FRECUENCIA -->
+
+        <div class="campo">
+            <label for="filtroFrecuencia"> Frecuencia </label>
+
+            <select id="filtroFrecuencia" [(ngModel)]="filtroFrecuencia" (ngModelChange)="cambiarFiltro()">
+                <option value="T">Todas las actividades</option>
+
+                <option value="D">Actividades diarias</option>
+
+                <option value="I">Actividades interdiarias</option>
+            </select>
+        </div>
+
+        <!-- TOTAL DE ACTIVIDADES -->
+
+        <div class="total-actividades">
+            📚 Actividades almacenadas actualmente:
+
+            <strong>{{ actividades.length }}</strong>
+        </div>
+
+        <div class="resultados-busqueda">
+            Actividades encontradas:
+
+            <strong>
+                {{ actividadesFiltradas.length }}
+            </strong>
+        </div>
+
+        <!-- ORDENAMIENTO Y CANTIDAD POR PÁGINA -->
+
+        <div class="controles-historial">
+            <div class="control-historial">
+                <label for="ordenSeleccionado"> 📋 Ordenar por: </label>
+
+                <select id="ordenSeleccionado" [(ngModel)]="ordenSeleccionado" (ngModelChange)="cambiarFiltro()">
+                    <option value="reciente">🕒 Última actividad guardada primero</option>
+
+                    <option value="alfabetico">🔤 Orden alfabético A-Z</option>
+                </select>
+            </div>
+
+            <div class="control-historial">
+                <label for="cantidadPorPagina"> 👁 Mostrar: </label>
+
+                <select id="cantidadPorPagina" [(ngModel)]="cantidadPorPagina"
+                    (ngModelChange)="cambiarCantidadPorPagina()">
+                    <option value="10">10 actividades por página</option>
+
+                    <option value="30">30 actividades por página</option>
+
+                    <option value="todo">Mostrar todo</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- PAGINACIÓN -->
+
+        <div class="paginacion" *ngIf="actividadesFiltradas.length > 0">
+            <!-- ANTERIOR -->
+
+            <button type="button" class="btn-navegacion" [disabled]="indiceActividadSeleccionada <= 0"
+                (click)="actividadAnterior()">
+                ◀ Anterior
+            </button>
+
+            <!-- NÚMEROS DE ACTIVIDADES -->
+
+            <button type="button" class="btn-pagina" *ngFor="let actividad of actividadesPaginadas; let i = index"
+                [class.pagina-activa]="actividad.id === idActividadSeleccionada"
+                [attr.aria-pressed]="actividad.id === idActividadSeleccionada" [title]="actividad.descripcion"
+                [attr.aria-label]="actividad.descripcion"
+                (click)="seleccionarActividad((paginaActual - 1) * limitePagina + i)">
+                {{ (paginaActual - 1) * limitePagina + i + 1 }}
+            </button>
+
+            <!-- SIGUIENTE -->
+
+            <button type="button" class="btn-navegacion" [disabled]="
+          indiceActividadSeleccionada < 0 ||
+          indiceActividadSeleccionada >= actividadesFiltradas.length - 1
+        " (click)="actividadSiguiente()">
+                Siguiente ▶
+            </button>
+        </div>
+
+        <!-- INFORMACIÓN DE LA PÁGINA -->
+
+        <div class="informacion-pagina" *ngIf="totalPaginas > 0">
+            Página {{ paginaActual }} de {{ totalPaginas }}
+        </div>
+
+        <!-- INFORMACIÓN DE LA ACTIVIDAD -->
+
+        <div class="informacion-pagina" *ngIf="actividadSeleccionada">
+            Actividad
+
+            {{ indiceActividadSeleccionada + 1 }}
+
+            de {{ actividadesFiltradas.length }}
+        </div>
+
+        <!-- SIN RESULTADOS -->
+
+        <div class="sin-resultados" *ngIf="actividadesFiltradas.length === 0">
+            No se encontraron actividades que coincidan con la búsqueda.
+        </div>
+    </div>
+
+    <!-- GRILLA DE ESTADÍSTICAS -->
+
+    <div class="tarjeta">
+        <h2>Estadísticas de cumplimiento</h2>
+
+        <!-- ACTIVIDAD SELECCIONADA -->
+
+        <div class="actividad-seleccionada" *ngIf="actividadSeleccionada as actividad">
+            <div class="numero-actividad">
+                {{ indiceActividadSeleccionada + 1 }}
+            </div>
+
+            <div class="datos-actividad">
+                <span class="etiqueta-actividad"> Actividad seleccionada </span>
+
+                <h3>{{ actividad.descripcion }}</h3>
+
+                <div class="detalle-actividad">
+                    <span class="frecuencia-actividad">
+                        {{ actividad.frecuencia === "D" ? "Diaria" : "Interdiaria" }}
+                    </span>
+
+                    <span>
+                        Tiempo estimado:
+
+                        {{ actividad.tiempoEstimado }}
+
+                        {{ actividad.unidadTiempo }}
+                    </span>
+
+                    <span [class.verde]="actividad.estado" [class.rojo]="!actividad.estado">
+                        {{ actividad.estado ? "Activa" : "Inactiva" }}
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="sin-resultados" *ngIf="!actividadSeleccionada">
+            No hay una actividad seleccionada.
+        </div>
+
+        <div class="tabla-contenedor" *ngIf="actividadSeleccionada">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Indicador</th>
+
+                        <th>Última fecha</th>
+
+                        <th>Total</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr>
+                        <td>Actividades cumplidas</td>
+
+                        <td>
+                            {{ estadisticas.ultimaFechaCumplida }}
+                        </td>
+
+                        <td class="verde">
+                            {{ estadisticas.totalCumplidas }}
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td>Actividades no cumplidas</td>
+
+                        <td>
+                            {{ estadisticas.ultimaFechaNoCumplida }}
+                        </td>
+
+                        <td class="rojo">
+                            {{ estadisticas.totalNoCumplidas }}
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td colspan="2">Total de días registrados</td>
+
+                        <td>
+                            {{ estadisticas.totalRegistros }}
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td colspan="2">Porcentaje de cumplimiento</td>
+
+                        <td class="verde">{{ estadisticas.porcentajeCumplimiento }}%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- GRÁFICO -->
+
+    <div class="tarjeta" [hidden]="!actividadSeleccionada">
+        <h2>Últimos 10 registros</h2>
+
+        <p *ngIf="historialActividad.length === 0">
+            No existen registros para graficar.
+        </p>
+
+        <div class="contenedor-grafico">
+            <canvas #graficoCumplimiento> </canvas>
+        </div>
+    </div>
+
+    <!-- HISTORIAL DETALLADO -->
+
+    <div class="tarjeta" [hidden]="!actividadSeleccionada">
+        <h2>Detalle del historial</h2>
+
+        <div *ngIf="historialActividad.length === 0">
+            No hay registros de cumplimiento.
+        </div>
+
+        <div class="tabla-contenedor" *ngIf="historialActividad.length > 0">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+
+                        <th>Día</th>
+
+                        <th>Hora</th>
+
+                        <th>Frecuencia</th>
+
+                        <th>Cumplimiento</th>
+
+                        <th>Observaciones</th>
+
+                        <th>Tipo de registro</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr *ngFor="let registro of historialActividad">
+                        <td>
+                            {{ registro.fecha }}
+                        </td>
+
+                        <td>
+                            {{ registro.dia | titlecase }}
+                        </td>
+
+                        <td>
+                            {{ registro.hora }}
+                        </td>
+
+                        <td>
+                            {{ registro.frecuencia === "D" ? "Diaria" : "Interdiaria" }}
+                        </td>
+
+                        <td>
+                            <span [class.verde]="registro.cumplimiento === 1"
+                                [class.rojo]="registro.cumplimiento === 0">
+                                {{ registro.cumplimiento === 1 ? "Cumplió" : "No cumplió" }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {{ registro.observaciones || "—" }}
+                        </td>
+
+                        <td>
+                            <span class="tipo-registro" [class.registro-automatico]="registro.automatico">
+                                {{ registro.automatico ? "Automático" : "Manual" }}
+                            </span>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

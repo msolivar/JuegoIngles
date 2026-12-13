@@ -7,28 +7,35 @@ import { DetalleEventoComponent } from './componentes/detalle-evento/detalle-eve
 import { RelationGameComponent } from './componentes/relation-game/relation-game.component';
 import { CompletarPalabrasComponent } from './componentes/completar-palabras/completar-palabras.component';
 import { AdministrarPalabrasComponent } from './componentes/administrar-palabras/administrar-palabras.component';
-import { UsuariosComponent } from './componentes/usuarios/usuarios.component'; 
-import { CrudCuestionarioComponent } from './componentes/crud-cuestionario/crud-cuestionario.component'; 
+
+import { CrudCuestionarioComponent } from './componentes/crud-cuestionario/crud-cuestionario.component';
 import { JuegoCuestionarioComponent } from './componentes/juego-cuestionario/juego-cuestionario.component';
-import { PuntuacionComponent } from './componentes/puntuacion/puntuacion.component' 
+import { PuntuacionComponent } from './componentes/puntuacion/puntuacion.component';
 import { OrdenarPalabrasComponent } from './componentes/ordenar-palabras/ordenar-palabras.component';
 
-import { ItilDashboardComponent } from './componentes/itil-dashboard/itil-dashboard.component' 
+import { ActividadesComponent } from './componentes/actividades/actividades.component';
+import { CumplimientoComponent } from './componentes/cumplimiento/cumplimiento.component';
+import { HistorialComponent } from './componentes/historial/historial.component';
 
 export const routes: Routes = [
-    { path: '', component: RelationGameComponent }, //Se carga el componente de inicio al entrar a la aplicación
-    // { path: 'login', component: LoginComponent }, 
-    { path: 'login', component: ItilDashboardComponent }, 
-    { path: 'registro', component: UsuariosComponent },
-    // { path: 'registro', component: RegistroComponent },
-    { path: "gestion-eventos", component: GestionEventosComponent },
-    { path: 'detalle-evento/:id', component: DetalleEventoComponent },
-    { path: 'relation-game', component: RelationGameComponent},
-    { path: 'completar-palabras', component: CompletarPalabrasComponent },
-    { path: 'ordenar-palabras', component: OrdenarPalabrasComponent },
-    { path: 'administrar-palabras', component: AdministrarPalabrasComponent },
-    { path: 'administrar-cuestionario', component: CrudCuestionarioComponent },
-    { path: 'cuestionario-game', component: JuegoCuestionarioComponent },
-    { path: 'puntuacion', component: PuntuacionComponent },
-    { path: "**", pathMatch: "full", redirectTo: "" }
+  { path: '', redirectTo: 'relacion-game', pathMatch: 'full' }, //Se carga el componente de inicio al entrar a la aplicación
+  { path: 'relacion-game', component: RelationGameComponent },
+  { path: 'login', component: LoginComponent },
+
+  { path: 'actividades', component: ActividadesComponent },
+  { path: 'cumplimiento', component: CumplimientoComponent },
+  { path: 'historial', component: HistorialComponent },
+
+  //   { path: 'registro', component: UsuariosComponent },
+  { path: 'registro', component: RegistroComponent },
+  { path: 'gestion-eventos', component: GestionEventosComponent },
+  { path: 'detalle-evento/:id', component: DetalleEventoComponent },
+  { path: 'relation-game', component: RelationGameComponent },
+  { path: 'completar-palabras', component: CompletarPalabrasComponent },
+  { path: 'ordenar-palabras', component: OrdenarPalabrasComponent },
+  { path: 'administrar-palabras', component: AdministrarPalabrasComponent },
+  { path: 'administrar-cuestionario', component: CrudCuestionarioComponent },
+  { path: 'cuestionario-game', component: JuegoCuestionarioComponent },
+  { path: 'puntuacion', component: PuntuacionComponent },
+  { path: '**', pathMatch: 'full', redirectTo: '' },
 ];

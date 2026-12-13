@@ -1,0 +1,315 @@
+<div class="contenedor">
+    <!-- FORMULARIO -->
+
+    <div class="tarjeta">
+        <h2>
+            {{ editando ? "Editar actividad" : "Registrar actividad" }}
+        </h2>
+
+        <form [formGroup]="formularioActividad" (ngSubmit)="guardarActividad()">
+            <!-- DESCRIPCIÓN -->
+
+            <div class="campo">
+                <label for="descripcion"> Descripción de la actividad </label>
+
+                <textarea id="descripcion" rows="4" formControlName="descripcion" placeholder="Ingrese la descripción"
+                    [class.input-error]="descripcion?.invalid && descripcion?.touched">
+        </textarea>
+
+                <div class="mensaje-error" *ngIf="descripcion?.invalid && descripcion?.touched">
+                    La descripción es obligatoria.
+                </div>
+            </div>
+
+            <!-- TIEMPO ESTIMADO -->
+
+            <div class="campo">
+                <label for="tiempoEstimado"> Tiempo estimado</label>
+
+                <div class="tiempo-grupo">
+                    <input type="number" id="tiempoEstimado" min="1" step="1" formControlName="tiempoEstimado"
+                        placeholder="Ingrese el tiempo" [class.input-error]="
+              tiempoEstimado?.invalid && tiempoEstimado?.touched
+            " />
+
+                    <select id="unidadTiempo" formControlName="unidadTiempo" aria-label="Unidad de tiempo">
+                        <option value="segundos">Segundos</option>
+                        <option value="minutos">Minutos</option>
+                        <option value="horas">Horas</option>
+                    </select>
+                </div>
+
+                <div class="mensaje-error" *ngIf="tiempoEstimado?.invalid && tiempoEstimado?.touched">
+                    Ingrese un número entero mayor que cero.
+                </div>
+            </div>
+
+            <!-- FRECUENCIA -->
+
+            <!-- FRECUENCIA Y ORDEN DE EJECUCIÓN -->
+
+            <div class="frecuencia-orden-grupo">
+                <!-- FRECUENCIA -->
+
+                <div class="campo">
+                    <label for="frecuencia"> Frecuencia de la actividad </label>
+
+                    <select id="frecuencia" formControlName="frecuencia">
+                        <option value="D">Diaria</option>
+
+                        <option value="I">Interdiaria</option>
+                    </select>
+                </div>
+
+                <!-- ORDEN -->
+
+                <div class="campo">
+                    <label for="orden"> Orden de ejecución </label>
+
+                    <input type="number" id="orden" formControlName="orden" min="1" step="1"
+                        [max]="actividades.length + (editando ? 0 : 1)" placeholder="Ingrese la posición"
+                        [class.input-error]="orden?.invalid && orden?.touched" />
+
+                    <div class="mensaje-error" *ngIf="orden?.invalid && orden?.touched">
+                        Ingrese una posición válida.
+                    </div>
+                </div>
+            </div>
+
+            <!-- ESTADO -->
+            <div class="campo" *ngIf="editando">
+                <label class="checkbox">
+                    <input type="checkbox" formControlName="estado" />
+
+                    Actividad activa
+                </label>
+            </div>
+
+            <!-- BOTONES -->
+
+            <div class="botones">
+                <button type="submit" class="btn btn-guardar" [disabled]="guardando">
+                    {{ editando ? "Actualizar actividad" : "Registrar actividad" }}
+                </button>
+
+                <button *ngIf="editando" type="button" class="btn btn-cancelar" [disabled]="guardando"
+                    (click)="cancelarEdicion()">
+                    Cancelar
+                </button>
+            </div>
+        </form>
+
+        <!-- MENSAJE GENERAL -->
+
+        <div class="mensaje-general" *ngIf="mensaje">
+            {{ mensaje }}
+        </div>
+    </div>
+
+    <!-- LISTADO DE ACTIVIDADES -->
+
+    <div class="tarjeta">
+        <h2>Actividades registradas</h2>
+
+        <!-- BUSCADOR DE ACTIVIDADES -->
+
+        <div class="campo">
+            <label for="textoBusqueda" class="titulo-buscador">
+                🔎 Buscar actividad
+            </label>
+
+            <div class="buscador-grupo">
+                <input type="text" id="textoBusqueda" [(ngModel)]="textoBusqueda" (ngModelChange)="cambiarFiltro()"
+                    placeholder="Buscar por descripción de la actividad..." autocomplete="off" />
+
+                <button type="button" class="btn-limpiar" *ngIf="textoBusqueda" aria-label="Limpiar búsqueda"
+                    (click)="limpiarBusqueda()">
+                    ✕
+                </button>
+            </div>
+        </div>
+
+        <!-- FILTRO DE FRECUENCIA -->
+
+        <div class="campo">
+            <label for="filtroFrecuencia"> Frecuencia </label>
+
+            <select id="filtroFrecuencia" [(ngModel)]="filtroFrecuencia" (ngModelChange)="cambiarFiltro()">
+                <option value="T">Todas las actividades</option>
+
+                <option value="D">Actividades diarias</option>
+
+                <option value="I">Actividades interdiarias</option>
+            </select>
+        </div>
+
+        <!-- TOTAL DE ACTIVIDADES -->
+
+        <div class="total-actividades">
+            📚 Actividades almacenadas actualmente:
+
+            <strong>{{ actividades.length }}</strong>
+        </div>
+
+        <div class="resultados-busqueda">
+            Actividades encontradas:
+
+            <strong>{{ actividadesFiltradas.length }}</strong>
+        </div>
+
+        <!-- ORDENAMIENTO Y CANTIDAD POR PÁGINA -->
+
+        <div class="controles-listado">
+            <div class="control-listado">
+                <label for="ordenSeleccionado"> 📋 Ordenar por: </label>
+
+                <select id="ordenSeleccionado" [(ngModel)]="ordenSeleccionado" (ngModelChange)="cambiarFiltro()">
+                    <option value="ejecucion">📋 Orden de ejecución</option>
+
+                    <option value="reciente">🕒 Última actividad guardada primero</option>
+
+                    <option value="alfabetico">🔤 Orden alfabético A-Z</option>
+                </select>
+            </div>
+
+            <div class="control-listado">
+                <label for="cantidadPorPagina"> 👁 Mostrar: </label>
+
+                <select id="cantidadPorPagina" [(ngModel)]="cantidadPorPagina" (ngModelChange)="cambiarFiltro()">
+                    <option value="10">10 actividades por página</option>
+
+                    <option value="30">30 actividades por página</option>
+
+                    <option value="todo">Mostrar todo</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- PAGINACIÓN -->
+
+        <div class="paginacion" *ngIf="totalPaginas > 0">
+            <!-- ANTERIOR -->
+
+            <button type="button" class="btn-navegacion" [disabled]="paginaActual === 1" (click)="paginaAnterior()">
+                ◀ Anterior
+            </button>
+
+            <!-- NÚMEROS DE PÁGINA -->
+
+            <button type="button" class="btn-pagina" *ngFor="let pagina of paginas"
+                [class.pagina-activa]="pagina === paginaActual"
+                [attr.aria-current]="pagina === paginaActual ? 'page' : null" (click)="cambiarPagina(pagina)">
+                {{ pagina }}
+            </button>
+
+            <!-- SIGUIENTE -->
+
+            <button type="button" class="btn-navegacion" [disabled]="paginaActual >= totalPaginas"
+                (click)="paginaSiguiente()">
+                Siguiente ▶
+            </button>
+        </div>
+
+        <!-- INFORMACIÓN DE LA PÁGINA -->
+
+        <div class="informacion-pagina" *ngIf="totalPaginas > 0">
+            Página {{ paginaActual }} de {{ totalPaginas }}
+        </div>
+
+        <!-- SIN RESULTADOS DE BÚSQUEDA -->
+
+        <div class="sin-registros" *ngIf="actividades.length > 0 && actividadesFiltradas.length === 0">
+            No se encontraron actividades que coincidan con la búsqueda.
+        </div>
+
+        <!-- INFORMACIÓN SOBRE EL ORDEN -->
+
+        <div class="aviso-orden" *ngIf="ordenSeleccionado !== 'ejecucion'">
+            Para cambiar el orden de ejecución de las actividades, seleccione la
+            opción "Orden de ejecución".
+        </div>
+
+        <div class="sin-registros" *ngIf="actividades.length === 0">
+            No hay actividades registradas.
+        </div>
+
+        <div class="tabla-contenedor" *ngIf="actividadesPaginadas.length > 0">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Orden</th>
+                        <th>Descripción</th>
+                        <th>Tiempo</th>
+                        <th>Frecuencia</th>
+                        <th>Estado</th>
+                        <th>Ordenar</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr *ngFor="let actividad of actividadesPaginadas">
+                        <td>
+                            {{ obtenerIndiceReal(actividad) + 1 }}
+                        </td>
+
+                        <td>
+                            {{ actividad.descripcion }}
+                        </td>
+
+                        <td>
+                            {{ actividad.tiempoEstimado }}
+                            {{ actividad.unidadTiempo }}
+                        </td>
+
+                        <td>
+                            <span class="frecuencia" [class.interdiaria]="actividad.frecuencia === 'I'">
+                                {{ actividad.frecuencia === "D" ? "Diaria" : "Interdiaria" }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span [class.activo]="actividad.estado" [class.inactivo]="!actividad.estado">
+                                {{ actividad.estado ? "Activa" : "Inactiva" }}
+                            </span>
+                        </td>
+
+                        <!-- CAMBIAR ORDEN -->
+
+                        <td>
+                            <div class="botones-orden">
+                                <!-- SUBIR ACTIVIDAD -->
+
+                                <button type="button" class="btn-orden" title="Subir actividad"
+                                    aria-label="Subir actividad" [disabled]="obtenerIndiceReal(actividad) <= 0 || guardando || editando || ordenSeleccionado !== 'ejecucion'" 
+                                    (click)="cambiarOrden(actividad, -1)">
+                                    &#8593;
+                                </button>
+
+                                <!-- BAJAR ACTIVIDAD -->
+
+                                <button type="button" class="btn-orden" title="Bajar actividad"
+                                    aria-label="Bajar actividad" [disabled]="obtenerIndiceReal(actividad) < 0 || obtenerIndiceReal(actividad) >= actividades.length - 1 || guardando || editando || ordenSeleccionado !== 'ejecucion'" 
+                                    (click)="cambiarOrden(actividad, 1)">
+                                    &#8595;
+                                </button>
+                            </div>
+                        </td>
+
+                        <td class="acciones">
+                            <button type="button" class="btn-editar" [disabled]="guardando"
+                                (click)="editarActividad(actividad)">
+                                Editar
+                            </button>
+
+                            <button type="button" class="btn-eliminar" [disabled]="guardando"
+                                (click)="eliminarActividad(actividad)">
+                                Eliminar
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
