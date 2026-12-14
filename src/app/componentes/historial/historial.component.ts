@@ -18,6 +18,8 @@ import {
   Actividad,
   RegistroActividad,
   EstadisticaActividad,
+  FRECUENCIAS,
+  Frecuencia
 } from '../../servicios/crud-firebase.service';
 
 @Component({
@@ -41,6 +43,8 @@ export class HistorialComponent implements OnInit, AfterViewInit, OnDestroy {
 
   filtroFrecuencia: 'T' | 'D' | 'I' = 'T';
 
+  frecuencias = FRECUENCIAS;
+  
   // BUSCADOR
 
   textoBusqueda: string = '';

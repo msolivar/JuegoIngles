@@ -14,7 +14,7 @@ import {
 
 // TIPOS DE FRECUENCIA
 
-export type Frecuencia = 'D' | 'I';
+export type Frecuencia = 'U' | 'D' | 'I' | 'LV' | 'SD' | 'P';
 
 export type VistaPreferida = 'A' | 'D' | 'I';
 
@@ -30,7 +30,32 @@ export interface Actividad {
   estado: boolean;
   fechaCreacion?: string;
   orden?: number;
+
+  // NUEVOS ATRIBUTOS
+  fechaRealizacion?: string;
+  fechaInicio?: string;
+  fechaFin?: string;
+  diasPersonalizados?: number[];
 }
+
+export const FRECUENCIAS: { valor: Frecuencia; nombre: string }[] = [
+  { valor: 'U', nombre: 'Un día de la semana' },
+  { valor: 'D', nombre: 'Diaria' },
+  { valor: 'I', nombre: 'Interdiaria' },
+  { valor: 'LV', nombre: 'De lunes a viernes' },
+  { valor: 'SD', nombre: 'De sábado a domingo' },
+  { valor: 'P', nombre: 'Personalizado' },
+];
+
+export const DIAS_SEMANA = [
+  { valor: 1, nombre: 'Lunes', corto: 'L' },
+  { valor: 2, nombre: 'Martes', corto: 'M' },
+  { valor: 3, nombre: 'Miércoles', corto: 'X' },
+  { valor: 4, nombre: 'Jueves', corto: 'J' },
+  { valor: 5, nombre: 'Viernes', corto: 'V' },
+  { valor: 6, nombre: 'Sábado', corto: 'S' },
+  { valor: 0, nombre: 'Domingo', corto: 'D' },
+];
 
 // INTERFAZ REGISTRO DE CUMPLIMIENTO
 
@@ -87,6 +112,8 @@ export class ServicioCrudFirebaseService {
 
     const nuevaActividadRef = push(actividadesRef);
 
+    const programacion = this.construirProgramacion(actividad);
+
     const actividadGuardar = {
       descripcion: actividad.descripcion.trim(),
       tiempoEstimado: actividad.tiempoEstimado,
@@ -94,6 +121,7 @@ export class ServicioCrudFirebaseService {
       frecuencia: actividad.frecuencia,
       estado: actividad.estado,
       fechaCreacion: new Date().toISOString(),
+      ...programacion,
     };
 
     await set(nuevaActividadRef, actividadGuardar);
@@ -155,6 +183,94 @@ export class ServicioCrudFirebaseService {
     } finally {
       this.ejecutandoCierre = false;
     }
+  }
+
+  // ========================================
+  // CONSTRUIR PROGRAMACIÓN DE LA ACTIVIDAD
+  // ========================================
+
+  private construirProgramacion(actividad: Actividad, anterior?: Actividad) {
+    const hoy = this.obtenerFechaActual();
+
+    const frecuencia = actividad.frecuencia;
+
+    const esAnual = ['LV', 'SD', 'P'].includes(frecuencia);
+
+    const dias =
+      frecuencia === 'P'
+        ? [...new Set(actividad.diasPersonalizados ?? [])].sort((a, b) => a - b)
+        : [];
+
+    // VALIDAR FRECUENCIA
+
+    if (!FRECUENCIAS.some((f) => f.valor === frecuencia)) {
+      throw new Error('Frecuencia no válida.');
+    }
+
+    // VALIDAR FECHA DE REALIZACIÓN
+
+    if (frecuencia === 'U') {
+      const fecha = actividad.fechaRealizacion;
+
+      if (!fecha || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+        throw new Error('Debe seleccionar una fecha válida.');
+      }
+
+      const fechaValidada = new Date(`${fecha}T12:00:00`);
+
+      if (
+        Number.isNaN(fechaValidada.getTime()) ||
+        this.obtenerFechaActual(fechaValidada) !== fecha ||
+        fecha < hoy
+      ) {
+        throw new Error('La fecha no puede ser anterior a la actual.');
+      }
+    }
+
+    // VALIDAR DÍAS PERSONALIZADOS
+
+    if (
+      frecuencia === 'P' &&
+      (dias.length === 0 ||
+        dias.some((d) => !Number.isInteger(d) || d < 0 || d > 6))
+    ) {
+      throw new Error('Seleccione al menos un dia de la semana válido.');
+    }
+
+    // CONSERVAR VIGENCIA SI NO CAMBIA LA PROGRAMACIÓN
+
+    const mismosDias =
+      JSON.stringify(dias) ===
+      JSON.stringify(
+        [...(anterior?.diasPersonalizados ?? [])].sort((a, b) => a - b),
+      );
+
+    const mismaProgramacion =
+      anterior?.frecuencia === frecuencia &&
+      mismosDias &&
+      (frecuencia !== 'U' ||
+        anterior?.fechaRealizacion === actividad.fechaRealizacion);
+
+    const fechaInicio = mismaProgramacion
+      ? (anterior?.fechaInicio ??
+        (anterior?.fechaCreacion
+          ? this.obtenerFechaActual(new Date(anterior.fechaCreacion))
+          : hoy))
+      : hoy;
+
+    return {
+      fechaRealizacion: frecuencia === 'U' ? actividad.fechaRealizacion! : null,
+
+      fechaInicio: fechaInicio,
+
+      fechaFin: esAnual
+        ? mismaProgramacion && anterior?.fechaFin
+          ? anterior.fechaFin
+          : this.obtenerFechaFinAnual(fechaInicio)
+        : null,
+
+      diasPersonalizados: frecuencia === 'P' ? dias : null,
+    };
   }
 
   // ========================================
@@ -228,6 +344,25 @@ export class ServicioCrudFirebaseService {
   }
 
   // ========================================
+  // CALCULAR FECHA DE VENCIMIENTO
+  // ========================================
+
+  obtenerFechaFinAnual(fechaInicio: string): string {
+    const [anio, mes, dia] = fechaInicio.split('-').map(Number);
+
+    const ultimoDiaMes = new Date(anio + 1, mes, 0).getDate();
+
+    const fechaFin = new Date(
+      anio + 1,
+      mes - 1,
+      Math.min(dia, ultimoDiaMes),
+      12,
+    );
+
+    return this.obtenerFechaActual(fechaFin);
+  }
+
+  // ========================================
   // SUMAR DÍAS A UNA FECHA
   // ========================================
 
@@ -295,8 +430,10 @@ export class ServicioCrudFirebaseService {
 
       const frecuencia = actividad.frecuencia ?? 'D';
 
-      const correspondeActividad =
-        frecuencia === 'D' || (frecuencia === 'I' && numeroDia % 2 === 0);
+      const correspondeActividad = this.actividadProgramadaParaFecha(
+        actividad,
+        fecha,
+      );
 
       if (!correspondeActividad) {
         continue;
@@ -379,6 +516,10 @@ export class ServicioCrudFirebaseService {
           estado: actividad.estado ?? true,
           fechaCreacion: actividad.fechaCreacion,
           orden: actividad.orden,
+          fechaRealizacion: actividad.fechaRealizacion ?? '',
+          fechaInicio: actividad.fechaInicio ?? '',
+          fechaFin: actividad.fechaFin ?? '',
+          diasPersonalizados: actividad.diasPersonalizados ?? [],
         });
       });
 
@@ -393,12 +534,23 @@ export class ServicioCrudFirebaseService {
   async actualizarActividad(id: string, actividad: Actividad): Promise<void> {
     const actividadRef = ref(this.database, `${this.rutaActividades}/${id}`);
 
+    const snapshot = await get(actividadRef);
+
+    if (!snapshot.exists()) {
+      throw new Error('La actividad no existe.');
+    }
+
+    const anterior = snapshot.val() as Actividad;
+
+    const programacion = this.construirProgramacion(actividad, anterior);
+
     await update(actividadRef, {
       descripcion: actividad.descripcion.trim(),
       tiempoEstimado: actividad.tiempoEstimado,
       unidadTiempo: actividad.unidadTiempo,
       frecuencia: actividad.frecuencia,
       estado: actividad.estado,
+      ...programacion,
     });
   }
 
@@ -483,6 +635,10 @@ export class ServicioCrudFirebaseService {
     const ahora = new Date();
 
     const fecha = this.obtenerFechaActual(ahora);
+
+    if (!this.actividadProgramadaParaFecha(actividad, fecha)) {
+      throw new Error('La actividad no está programada para esta fecha.');
+    }
 
     const registro: RegistroActividad = {
       idActividad: actividad.id,
@@ -599,6 +755,12 @@ export class ServicioCrudFirebaseService {
           Math.min(actividad.orden ?? lista.length + 1, lista.length + 1),
         );
 
+        // CONSTRUIR PROGRAMACIÓN DE LA ACTIVIDAD
+
+        const anterior = registros[id] as Actividad | undefined;
+
+        const programacion = this.construirProgramacion(actividad, anterior);
+
         // REGISTRAR O ACTUALIZAR
 
         registros[id] = {
@@ -615,6 +777,8 @@ export class ServicioCrudFirebaseService {
           estado: actividad.estado,
 
           fechaCreacion: registros[id]?.fechaCreacion ?? fechaCreacion,
+
+          ...programacion,
         };
 
         // INSERTAR EN LA POSICIÓN SELECCIONADA
@@ -770,5 +934,92 @@ export class ServicioCrudFirebaseService {
     const vista = snapshot.val();
 
     return vista === 'D' || vista === 'I' ? vista : 'A';
+  }
+
+  // ========================================
+  // VERIFICAR SI UNA ACTIVIDAD ESTÁ PROGRAMADA
+  // PARA UNA FECHA DETERMINADA
+  // ========================================
+
+  actividadProgramadaParaFecha(actividad: Actividad, fecha: string): boolean {
+    // IGNORAR ACTIVIDADES INACTIVAS
+
+    if (!actividad.estado) {
+      return false;
+    }
+
+    const [anio, mes, dia] = fecha.split('-').map(Number);
+
+    const fechaEvaluada = new Date(anio, mes - 1, dia, 12);
+
+    const diaSemana = fechaEvaluada.getDay();
+
+    // VALIDAR FECHA DE CREACIÓN
+
+    if (actividad.fechaCreacion) {
+      const creacion = new Date(actividad.fechaCreacion);
+
+      if (Number.isNaN(creacion.getTime())) {
+        return false;
+      }
+
+      const fechaCreacion = this.obtenerFechaActual(creacion);
+
+      if (fecha < fechaCreacion) {
+        return false;
+      }
+    }
+
+    // VALIDAR INICIO DE PROGRAMACIÓN
+
+    if (actividad.fechaInicio && fecha < actividad.fechaInicio) {
+      return false;
+    }
+
+    // VALIDAR VENCIMIENTO
+
+    if (actividad.fechaFin && fecha >= actividad.fechaFin) {
+      return false;
+    }
+
+    // EVALUAR FRECUENCIA
+
+    switch (actividad.frecuencia) {
+      // UN DÍA ESPECÍFICO
+
+      case 'U':
+        return actividad.fechaRealizacion === fecha;
+
+      // DIARIA
+
+      case 'D':
+        return true;
+
+      // INTERDIARIA
+
+      case 'I':
+        return dia % 2 === 0;
+
+      // LUNES A VIERNES
+
+      case 'LV':
+        return !!actividad.fechaFin && diaSemana >= 1 && diaSemana <= 5;
+
+      // SÁBADO A DOMINGO
+
+      case 'SD':
+        return !!actividad.fechaFin && (diaSemana === 6 || diaSemana === 0);
+
+      // PERSONALIZADO
+
+      case 'P':
+        return (
+          !!actividad.fechaFin &&
+          (actividad.diasPersonalizados ?? []).includes(diaSemana)
+        );
+
+      default:
+        return false;
+    }
   }
 }

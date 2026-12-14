@@ -29,11 +29,11 @@
             <label for="filtroFrecuencia"> Frecuencia </label>
 
             <select id="filtroFrecuencia" [(ngModel)]="filtroFrecuencia" (ngModelChange)="cambiarFiltro()">
-                <option value="T">Todas las actividades</option>
+                <option *ngFor="let frecuencia of frecuencias" [value]="frecuencia.valor">
 
-                <option value="D">Actividades diarias</option>
+                    {{ frecuencia.nombre }}
 
-                <option value="I">Actividades interdiarias</option>
+                </option>
             </select>
         </div>
 

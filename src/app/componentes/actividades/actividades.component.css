@@ -430,6 +430,71 @@ td {
     font-size: 14px;
 }
 
+/* DÍAS PERSONALIZADOS */
+
+.dias-personalizados {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.btn-dia {
+    padding: 12px 18px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background-color: #ffffff;
+    color: #374151;
+    cursor: pointer;
+    font-size: 15px;
+    transition: all 0.2s ease;
+}
+
+.btn-dia:hover {
+    border-color: #2563eb;
+    background-color: #eff6ff;
+}
+
+.btn-dia.dia-seleccionado {
+    background-color: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+}
+
+/* CAMPO DE FECHA */
+
+input[type="date"] {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 16px;
+}
+
+/* INFORMACIÓN */
+
+.texto-informativo {
+    display: block;
+    color: #64748b;
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+.informacion-vigencia {
+    padding: 15px;
+    margin: 15px 0;
+    background-color: #eff6ff;
+    border-left: 4px solid #2563eb;
+    border-radius: 6px;
+    color: #1e3a8a;
+}
+
+.informacion-vigencia p {
+    margin: 5px 0 0;
+    font-size: 14px;
+}
+
 /* ==========================================
    DISEÑO RESPONSIVE
 ========================================== */

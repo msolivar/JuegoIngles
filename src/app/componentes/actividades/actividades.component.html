@@ -12,9 +12,9 @@
             <div class="campo">
                 <label for="descripcion"> Descripción de la actividad </label>
 
-                <textarea id="descripcion" rows="4" formControlName="descripcion" placeholder="Ingrese la descripción"
+                <textarea #descripcionActividad id="descripcion" rows="4" formControlName="descripcion" placeholder="Ingrese la descripción"
                     [class.input-error]="descripcion?.invalid && descripcion?.touched">
-        </textarea>
+                </textarea>
 
                 <div class="mensaje-error" *ngIf="descripcion?.invalid && descripcion?.touched">
                     La descripción es obligatoria.
@@ -54,17 +54,86 @@
                 <div class="campo">
                     <label for="frecuencia"> Frecuencia de la actividad </label>
 
-                    <select id="frecuencia" formControlName="frecuencia">
-                        <option value="D">Diaria</option>
+                    <select id="frecuencia" formControlName="frecuencia" (change)="cambiarFrecuenciaActividad()">
+                        <option *ngFor="let frecuencia of frecuencias" [value]="frecuencia.valor">
 
-                        <option value="I">Interdiaria</option>
+                            {{ frecuencia.nombre }}
+
+                        </option>
                     </select>
+                </div>
+
+                <!-- FECHA DE REALIZACIÓN -->
+
+                <div class="campo" *ngIf="formularioActividad.value.frecuencia === 'U'">
+
+                    <label for="fechaRealizacion">
+
+                        Fecha de realización de la actividad *
+
+                    </label>
+
+                    <input type="date" id="fechaRealizacion" formControlName="fechaRealizacion" [min]="fechaMinima"
+                        required />
+
+                    <small class="texto-informativo">
+
+                        Seleccione la fecha actual o una fecha futura.
+
+                    </small>
+
+                </div>
+
+                <!-- DÍAS PERSONALIZADOS -->
+
+                <div class="campo" *ngIf="formularioActividad.value.frecuencia === 'P'">
+
+                    <label>
+
+                        Seleccione los días de la semana *
+
+                    </label>
+
+                    <div class="dias-personalizados">
+
+                        <button *ngFor="let dia of diasSemana" type="button" class="btn-dia"
+                            [class.dia-seleccionado]="diaSeleccionado(dia.valor)"
+                            [attr.aria-pressed]="diaSeleccionado(dia.valor)" (click)="seleccionarDia(dia.valor)">
+
+                            {{ dia.nombre }}
+
+                        </button>
+
+                    </div>
+
+                    <small class="texto-informativo">
+
+                        Seleccione uno o varios días.
+
+                    </small>
+
+                </div>
+
+                <!-- INFORMACIÓN DE VIGENCIA -->
+
+                <div class="informacion-vigencia" *ngIf="
+                        ['LV', 'SD', 'P'].includes(
+                            formularioActividad.value.frecuencia
+                        )
+                    ">
+
+                    <strong>Vigencia de la actividad: 1 año.</strong>
+
+                    <p>
+                        La actividad aparecerá automáticamente en los días programados durante su vigencia.
+                    </p>
+
                 </div>
 
                 <!-- ORDEN -->
 
                 <div class="campo">
-                    <label for="orden"> Orden de ejecución </label>
+                    <label for="orden"> Orden de la actividad </label>
 
                     <input type="number" id="orden" formControlName="orden" min="1" step="1"
                         [max]="actividades.length + (editando ? 0 : 1)" placeholder="Ingrese la posición"
@@ -241,6 +310,7 @@
                         <th>Descripción</th>
                         <th>Tiempo</th>
                         <th>Frecuencia</th>
+                        <th>Programación</th>
                         <th>Estado</th>
                         <th>Ordenar</th>
                         <th>Acciones</th>
@@ -264,8 +334,75 @@
 
                         <td>
                             <span class="frecuencia" [class.interdiaria]="actividad.frecuencia === 'I'">
-                                {{ actividad.frecuencia === "D" ? "Diaria" : "Interdiaria" }}
+                                {{ obtenerNombreFrecuencia(actividad.frecuencia) }}
                             </span>
+                        </td>
+
+                        <td>
+                            {{ obtenerNombreFrecuencia(actividad.frecuencia) }}
+                            <ng-container [ngSwitch]="actividad.frecuencia">
+
+                                <span *ngSwitchCase="'U'">
+
+                                    {{ actividad.fechaRealizacion }}
+
+                                </span>
+
+                                <span *ngSwitchCase="'D'">
+
+                                    Todos los días
+
+                                </span>
+
+                                <span *ngSwitchCase="'I'">
+
+                                    Días pares
+
+                                </span>
+
+                                <span *ngSwitchCase="'LV'">
+
+                                    Lunes a viernes
+
+                                    <br>
+
+                                    <small>
+
+                                        Vence: {{ actividad.fechaFin }}
+
+                                    </small>
+
+                                </span>
+
+                                <span *ngSwitchCase="'SD'">
+
+                                    Sábados y domingos
+
+                                    <br>
+
+                                    <small>
+
+                                        Vence: {{ actividad.fechaFin }}
+
+                                    </small>
+
+                                </span>
+
+                                <span *ngSwitchCase="'P'">
+
+                                    {{ obtenerDiasPersonalizados(actividad) }}
+
+                                    <br>
+
+                                    <small>
+
+                                        Vence: {{ actividad.fechaFin }}
+
+                                    </small>
+
+                                </span>
+
+                            </ng-container>
                         </td>
 
                         <td>
@@ -281,7 +418,8 @@
                                 <!-- SUBIR ACTIVIDAD -->
 
                                 <button type="button" class="btn-orden" title="Subir actividad"
-                                    aria-label="Subir actividad" [disabled]="obtenerIndiceReal(actividad) <= 0 || guardando || editando || ordenSeleccionado !== 'ejecucion'" 
+                                    aria-label="Subir actividad"
+                                    [disabled]="obtenerIndiceReal(actividad) <= 0 || guardando || editando || ordenSeleccionado !== 'ejecucion'"
                                     (click)="cambiarOrden(actividad, -1)">
                                     &#8593;
                                 </button>
@@ -289,7 +427,8 @@
                                 <!-- BAJAR ACTIVIDAD -->
 
                                 <button type="button" class="btn-orden" title="Bajar actividad"
-                                    aria-label="Bajar actividad" [disabled]="obtenerIndiceReal(actividad) < 0 || obtenerIndiceReal(actividad) >= actividades.length - 1 || guardando || editando || ordenSeleccionado !== 'ejecucion'" 
+                                    aria-label="Bajar actividad"
+                                    [disabled]="obtenerIndiceReal(actividad) < 0 || obtenerIndiceReal(actividad) >= actividades.length - 1 || guardando || editando || ordenSeleccionado !== 'ejecucion'"
                                     (click)="cambiarOrden(actividad, 1)">
                                     &#8595;
                                 </button>

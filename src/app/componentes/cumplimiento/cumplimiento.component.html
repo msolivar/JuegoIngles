@@ -35,6 +35,11 @@
         <button type="button" [class.seleccionada]="frecuenciaSeleccionada === 'I'" (click)="cambiarFrecuencia('I')">
             Actividades interdiarias
         </button>
+
+        <button type="button" class="btn-frecuencia" [class.activo]="frecuenciaSeleccionada === 'P'"
+            (click)="cambiarFrecuencia('P')">
+            Programadas ({{ totalProgramadasPendientes }})
+        </button>
     </div>
 
     <!-- INDICADORES -->
@@ -90,12 +95,12 @@
     <!-- LISTA DE CHEQUEO -->
 
     <div class="tarjeta">
-        <h2>
-            {{
-            frecuenciaSeleccionada === "D"
-            ? "Actividades diarias"
-            : "Actividades interdiarias"
-            }}
+        <h2 [ngSwitch]="frecuenciaSeleccionada">
+            <span *ngSwitchCase="'D'"> Actividades diarias </span>
+
+            <span *ngSwitchCase="'I'"> Actividades interdiarias </span>
+
+            <span *ngSwitchCase="'P'"> Actividades programadas </span>
         </h2>
 
         <!-- CARGANDO -->
@@ -110,8 +115,13 @@
 
         <!-- TODAS LAS ACTIVIDADES EVALUADAS -->
 
-        <div class="actividades-finalizadas" *ngIf="!cargando && actividadesFiltradas.length > 0 && actividadesPendientes.length === 0">
-            Todas las actividades de esta frecuencia han sido registradas durante el día.
+        <div class="actividades-finalizadas" *ngIf="
+        !cargando &&
+        actividadesFiltradas.length > 0 &&
+        actividadesPendientes.length === 0
+      ">
+            Todas las actividades de esta frecuencia han sido registradas durante el
+            día.
         </div>
 
         <!-- ACTIVIDADES PENDIENTES -->
@@ -119,6 +129,12 @@
         <ng-container *ngIf="!cargando">
             <div class="actividad" *ngFor="let actividad of actividadesPendientes; let i = index">
                 <!-- NÚMERO Y DESCRIPCIÓN -->
+
+                <div class="sin-registros" *ngIf="!cargando && actividadesPendientes.length === 0">
+
+                    No hay actividades pendientes para hoy en esta categoría.
+
+                </div>
 
                 <div class="titulo-actividad">
                     <span class="numero">
@@ -160,8 +176,11 @@
 
                     <!-- BOTÓN GUARDAR -->
 
-                    <button type="button" class="btn-guardar" [disabled]="actividad.guardando || actividad.cumplimiento === null || (actividad.cumplimiento === 0 && !actividad.observaciones.trim())" 
-                    (click)="guardarCumplimiento(actividad)">
+                    <button type="button" class="btn-guardar" [disabled]="
+              actividad.guardando ||
+              actividad.cumplimiento === null ||
+              (actividad.cumplimiento === 0 && !actividad.observaciones.trim())
+            " (click)="guardarCumplimiento(actividad)">
                         {{ actividad.guardando ? "Guardando..." : "Guardar cumplimiento" }}
                     </button>
                 </div>

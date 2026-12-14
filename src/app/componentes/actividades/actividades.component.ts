@@ -1,4 +1,10 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ViewChild,
+  ElementRef,
+} from '@angular/core';
 
 import { CommonModule } from '@angular/common';
 
@@ -13,6 +19,9 @@ import {
 import {
   ServicioCrudFirebaseService,
   Actividad,
+  Frecuencia,
+  FRECUENCIAS,
+  DIAS_SEMANA,
 } from '../../servicios/crud-firebase.service';
 
 @Component({
@@ -23,6 +32,17 @@ import {
   styleUrl: './actividades.component.css',
 })
 export class ActividadesComponent implements OnInit, OnDestroy {
+  @ViewChild('descripcionActividad')
+  descripcionActividad!: ElementRef<HTMLTextAreaElement>;
+
+  frecuencias = FRECUENCIAS;
+
+  diasSemana = DIAS_SEMANA;
+
+  get fechaMinima(): string {
+    return this.crudFirebase.obtenerFechaActual();
+  }
+
   formularioActividad: FormGroup;
 
   actividades: Actividad[] = [];
@@ -67,12 +87,12 @@ export class ActividadesComponent implements OnInit, OnDestroy {
         [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)],
       ],
 
-      unidadTiempo: [
-        'minutos',
-        [Validators.required, Validators.pattern(/^(segundos|minutos|horas)$/)],
-      ],
+      unidadTiempo: ['minutos', Validators.required],
 
-      frecuencia: ['D', [Validators.required, Validators.pattern(/^[DI]$/)]],
+      frecuencia: [
+        'D',
+        [Validators.required, Validators.pattern(/^(U|D|I|LV|SD|P)$/)],
+      ],
 
       orden: [
         1,
@@ -84,7 +104,36 @@ export class ActividadesComponent implements OnInit, OnDestroy {
       ],
 
       estado: [true],
+
+      // NUEVOS CAMPOS
+
+      fechaRealizacion: [this.fechaMinima],
+
+      diasPersonalizados: [[] as number[]],
     });
+  }
+
+  // ========================================
+  // ASIGNAR FOCO AL FORMULARIO
+  // ========================================
+
+  private enfocarFormulario(): void {
+    setTimeout(() => {
+      const campo = this.descripcionActividad?.nativeElement;
+
+      if (campo) {
+        campo.scrollIntoView({
+          behavior: 'smooth',
+          block: 'center',
+        });
+
+        campo.focus({
+          preventScroll: true,
+        });
+
+        campo.setSelectionRange(campo.value.length, campo.value.length);
+      }
+    }, 100);
   }
 
   ngOnInit(): void {
@@ -122,6 +171,28 @@ export class ActividadesComponent implements OnInit, OnDestroy {
   // GUARDAR ACTIVIDAD
 
   async guardarActividad(): Promise<void> {
+    const frecuencia = this.formularioActividad.value.frecuencia;
+
+    const fechaRealizacion = this.formularioActividad.value.fechaRealizacion;
+
+    const diasPersonalizados =
+      this.formularioActividad.value.diasPersonalizados ?? [];
+
+    if (
+      frecuencia === 'U' &&
+      (!fechaRealizacion || fechaRealizacion < this.fechaMinima)
+    ) {
+      this.mensaje = 'Seleccione una fecha igual o posterior a la actual.';
+
+      return;
+    }
+
+    if (frecuencia === 'P' && diasPersonalizados.length === 0) {
+      this.mensaje = 'Seleccione al menos un dia de la semana.';
+
+      return;
+    }
+
     if (this.guardando) {
       return;
     }
@@ -146,6 +217,10 @@ export class ActividadesComponent implements OnInit, OnDestroy {
       estado: this.formularioActividad.value.estado,
 
       orden: Number(this.formularioActividad.value.orden),
+
+      fechaRealizacion: frecuencia === 'U' ? fechaRealizacion : '',
+
+      diasPersonalizados: frecuencia === 'P' ? diasPersonalizados : [],
     };
 
     if (actividad.orden! > this.actividades.length + (this.editando ? 0 : 1)) {
@@ -195,9 +270,29 @@ export class ActividadesComponent implements OnInit, OnDestroy {
       frecuencia: actividad.frecuencia,
       estado: actividad.estado,
       orden: this.actividades.findIndex((item) => item.id === actividad.id) + 1,
+      fechaRealizacion: actividad.fechaRealizacion || this.fechaMinima,
+      diasPersonalizados: actividad.diasPersonalizados ?? [],
     });
 
     this.mensaje = '';
+
+    const fechaControl = this.formularioActividad.get('fechaRealizacion');
+
+    const diasControl = this.formularioActividad.get('diasPersonalizados');
+
+    fechaControl?.setValidators(
+      actividad.frecuencia === 'U' ? [Validators.required] : [],
+    );
+
+    diasControl?.setValidators(
+      actividad.frecuencia === 'P' ? [Validators.required] : [],
+    );
+
+    fechaControl?.updateValueAndValidity();
+
+    diasControl?.updateValueAndValidity();
+
+    this.enfocarFormulario();
   }
 
   // ELIMINAR ACTIVIDAD
@@ -250,7 +345,11 @@ export class ActividadesComponent implements OnInit, OnDestroy {
       frecuencia: 'D',
       estado: true,
       orden: this.actividades.length + 1,
+      fechaRealizacion: this.fechaMinima,
+      diasPersonalizados: [],
     });
+
+    this.cambiarFrecuenciaActividad();
 
     this.editando = false;
 
@@ -275,6 +374,23 @@ export class ActividadesComponent implements OnInit, OnDestroy {
     } finally {
       this.guardando = false;
     }
+  }
+
+  obtenerDiasPersonalizados(actividad: Actividad): string {
+    return this.diasSemana
+
+      .filter((dia) => (actividad.diasPersonalizados ?? []).includes(dia.valor))
+
+      .map((dia) => dia.corto)
+
+      .join(' - ');
+  }
+
+  obtenerNombreFrecuencia(frecuencia: Frecuencia): string {
+    return (
+      this.frecuencias.find((item) => item.valor === frecuencia)?.nombre ??
+      frecuencia
+    );
   }
 
   // ========================================
@@ -431,6 +547,52 @@ export class ActividadesComponent implements OnInit, OnDestroy {
 
       Math.min(this.paginaActual, this.totalPaginas),
     );
+  }
+
+  cambiarFrecuenciaActividad(): void {
+    const frecuencia = this.formularioActividad.value.frecuencia;
+
+    const fechaControl = this.formularioActividad.get('fechaRealizacion');
+
+    const diasControl = this.formularioActividad.get('diasPersonalizados');
+
+    if (frecuencia === 'U') {
+      fechaControl?.setValue(this.fechaMinima);
+
+      fechaControl?.setValidators([Validators.required]);
+    } else {
+      fechaControl?.clearValidators();
+    }
+
+    if (frecuencia === 'P') {
+      diasControl?.setValidators([Validators.required]);
+    } else {
+      diasControl?.clearValidators();
+    }
+
+    fechaControl?.updateValueAndValidity();
+
+    diasControl?.updateValueAndValidity();
+  }
+
+  seleccionarDia(dia: number): void {
+    const dias: number[] =
+      this.formularioActividad.get('diasPersonalizados')?.value ?? [];
+
+    const nuevosDias = dias.includes(dia)
+      ? dias.filter((item) => item !== dia)
+      : [...dias, dia];
+
+    this.formularioActividad.get('diasPersonalizados')?.setValue(nuevosDias);
+
+    this.formularioActividad.get('diasPersonalizados')?.markAsTouched();
+  }
+
+  diaSeleccionado(dia: number): boolean {
+    const dias: number[] =
+      this.formularioActividad.get('diasPersonalizados')?.value ?? [];
+
+    return dias.includes(dia);
   }
 
   // ========================================

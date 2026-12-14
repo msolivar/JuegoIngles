@@ -40,7 +40,7 @@ export class CumplimientoComponent implements OnInit, OnDestroy {
 
   numeroDia: number = 0;
 
-  frecuenciaSeleccionada: Frecuencia = 'D';
+  frecuenciaSeleccionada: 'D' | 'I' | 'P' = 'D';
 
   vistaPreferida: VistaPreferida = 'A';
 
@@ -249,7 +249,7 @@ export class CumplimientoComponent implements OnInit, OnDestroy {
   // CAMBIAR ENTRE DIARIAS E INTERDIARIAS
   // ========================================
 
-  cambiarFrecuencia(frecuencia: Frecuencia): void {
+  cambiarFrecuencia(frecuencia: 'D' | 'I' | 'P'): void {
     this.frecuenciaSeleccionada = frecuencia;
 
     this.mensaje = '';
@@ -286,9 +286,26 @@ export class CumplimientoComponent implements OnInit, OnDestroy {
   get actividadesFiltradas(): ActividadChequeo[] {
     return this.actividades
 
-      .filter(
-        (actividad) => actividad.frecuencia === this.frecuenciaSeleccionada,
-      )
+      .filter((actividad) => {
+        const programada = this.crudFirebase.actividadProgramadaParaFecha(
+          actividad,
+          this.fechaActual,
+        );
+
+        if (!programada) {
+          return false;
+        }
+
+        // ACTIVIDADES PROGRAMADAS
+
+        if (this.frecuenciaSeleccionada === 'P') {
+          return ['U', 'LV', 'SD', 'P'].includes(actividad.frecuencia);
+        }
+
+        // ACTIVIDADES DIARIAS E INTERDIARIAS
+
+        return actividad.frecuencia === this.frecuenciaSeleccionada;
+      })
 
       .sort(
         (a, b) =>
@@ -302,6 +319,18 @@ export class CumplimientoComponent implements OnInit, OnDestroy {
     return this.actividadesFiltradas.filter(
       (actividad) => !actividad.registrado,
     );
+  }
+
+  get totalProgramadasPendientes(): number {
+    return this.actividades.filter(
+      (actividad) =>
+        ['U', 'LV', 'SD', 'P'].includes(actividad.frecuencia) &&
+        !actividad.registrado &&
+        this.crudFirebase.actividadProgramadaParaFecha(
+          actividad,
+          this.fechaActual,
+        ),
+    ).length;
   }
 
   // ========================================
