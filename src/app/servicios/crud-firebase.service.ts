@@ -28,6 +28,7 @@ export interface Actividad {
   unidadTiempo: UnidadTiempo;
   frecuencia: Frecuencia;
   estado: boolean;
+  notificarCorreo?: boolean;
   fechaCreacion?: string;
   orden?: number;
 
@@ -142,11 +143,11 @@ export class ServicioCrudFirebaseService {
 
     void this.verificarCierreAutomatico();
 
-    // Verificar cada 30 segundos
+    // Verificar cada 2 minutos
 
     this.temporizadorCierre = setInterval(() => {
       void this.verificarCierreAutomatico();
-    }, 30000);
+    }, 2 * 60 * 1000);
   }
 
   // ========================================
@@ -514,6 +515,7 @@ export class ServicioCrudFirebaseService {
           unidadTiempo: actividad.unidadTiempo ?? 'minutos',
           frecuencia: actividad.frecuencia ?? 'D',
           estado: actividad.estado ?? true,
+          notificarCorreo: actividad.notificarCorreo ?? true,
           fechaCreacion: actividad.fechaCreacion,
           orden: actividad.orden,
           fechaRealizacion: actividad.fechaRealizacion ?? '',
@@ -775,6 +777,7 @@ export class ServicioCrudFirebaseService {
           frecuencia: actividad.frecuencia,
 
           estado: actividad.estado,
+          notificarCorreo: actividad.notificarCorreo ?? true,
 
           fechaCreacion: registros[id]?.fechaCreacion ?? fechaCreacion,
 

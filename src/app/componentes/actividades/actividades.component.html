@@ -145,6 +145,17 @@
                 </div>
             </div>
 
+            <div class="campo" *ngIf="['U', 'LV', 'SD', 'P'].includes(frecuencia?.value)">
+                <label class="checkbox">
+                    <input type="checkbox" formControlName="notificarCorreo" />
+                    Recordarme por correo si la actividad está pendiente
+                </label>
+                <small>Un aviso por día programado mientras la aplicación esté abierta.</small>
+                <small *ngIf="!correoConfigurado" class="text-danger">
+                    Puedes guardar la opción, pero falta configurar EmailJS para enviar correos.
+                </small>
+            </div>
+
             <!-- ESTADO -->
             <div class="campo" *ngIf="editando">
                 <label class="checkbox">

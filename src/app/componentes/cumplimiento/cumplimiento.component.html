@@ -82,9 +82,7 @@
 
     <div class="tarjeta">
         <p>
-            Progreso de actividades:
-
-            {{ porcentajeCumplimiento }}%
+            Progreso de actividades: {{ porcentajeCumplimiento }}%
         </p>
 
         <div class="barra-progreso">
@@ -110,18 +108,13 @@
         <!-- SIN ACTIVIDADES REGISTRADAS -->
 
         <p *ngIf="!cargando && actividadesFiltradas.length === 0">
-            No hay actividades registradas para esta frecuencia.
+            No hay actividades registradas para el dia de hoy.
         </p>
 
         <!-- TODAS LAS ACTIVIDADES EVALUADAS -->
 
-        <div class="actividades-finalizadas" *ngIf="
-        !cargando &&
-        actividadesFiltradas.length > 0 &&
-        actividadesPendientes.length === 0
-      ">
-            Todas las actividades de esta frecuencia han sido registradas durante el
-            día.
+        <div class="actividades-finalizadas" *ngIf="!cargando && actividadesFiltradas.length > 0 && actividadesPendientes.length === 0">
+            Todas las actividades han sido realizadas.
         </div>
 
         <!-- ACTIVIDADES PENDIENTES -->
@@ -131,9 +124,7 @@
                 <!-- NÚMERO Y DESCRIPCIÓN -->
 
                 <div class="sin-registros" *ngIf="!cargando && actividadesPendientes.length === 0">
-
                     No hay actividades pendientes para hoy en esta categoría.
-
                 </div>
 
                 <div class="titulo-actividad">
@@ -147,8 +138,7 @@
                         </h3>
 
                         <small>
-                            Tiempo estimado:
-                            {{ formatearTiempoActividad(actividad) }}
+                            Tiempo estimado: {{ formatearTiempoActividad(actividad) }}
                         </small>
                     </div>
                 </div>
@@ -161,7 +151,6 @@
                     <label class="opcion-cumplio">
                         <input type="checkbox" [checked]="actividad.cumplimiento === 1" [disabled]="actividad.guardando"
                             (change)="seleccionarCumplimiento(actividad, 1)" />
-
                         Cumplió
                     </label>
 
@@ -170,17 +159,14 @@
                     <label class="opcion-no-cumplio">
                         <input type="checkbox" [checked]="actividad.cumplimiento === 0" [disabled]="actividad.guardando"
                             (change)="seleccionarCumplimiento(actividad, 0)" />
-
                         No cumplió
                     </label>
 
                     <!-- BOTÓN GUARDAR -->
 
-                    <button type="button" class="btn-guardar" [disabled]="
-              actividad.guardando ||
-              actividad.cumplimiento === null ||
-              (actividad.cumplimiento === 0 && !actividad.observaciones.trim())
-            " (click)="guardarCumplimiento(actividad)">
+                    <button type="button" class="btn-guardar" [disabled]="actividad.guardando || actividad.cumplimiento === null ||
+                    (actividad.cumplimiento === 0 && !actividad.observaciones.trim())" 
+                    (click)="guardarCumplimiento(actividad)">
                         {{ actividad.guardando ? "Guardando..." : "Guardar cumplimiento" }}
                     </button>
                 </div>
@@ -192,7 +178,7 @@
 
                     <textarea rows="3" [(ngModel)]="actividad.observaciones" [disabled]="actividad.guardando"
                         placeholder="Indique el motivo o las correcciones">
-          </textarea>
+                    </textarea>
                 </div>
             </div>
         </ng-container>

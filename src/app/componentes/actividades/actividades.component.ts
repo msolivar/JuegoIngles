@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
+import { correoConfigurado } from '../../servicios/emailjs.config';
 
 import {
   FormBuilder,
@@ -36,6 +37,7 @@ export class ActividadesComponent implements OnInit, OnDestroy {
   descripcionActividad!: ElementRef<HTMLTextAreaElement>;
 
   frecuencias = FRECUENCIAS;
+  readonly correoConfigurado = correoConfigurado;
 
   diasSemana = DIAS_SEMANA;
 
@@ -104,6 +106,7 @@ export class ActividadesComponent implements OnInit, OnDestroy {
       ],
 
       estado: [true],
+      notificarCorreo: [false],
 
       // NUEVOS CAMPOS
 
@@ -215,6 +218,8 @@ export class ActividadesComponent implements OnInit, OnDestroy {
       frecuencia: this.formularioActividad.value.frecuencia,
 
       estado: this.formularioActividad.value.estado,
+      notificarCorreo: ['U', 'LV', 'SD', 'P'].includes(frecuencia) &&
+        this.formularioActividad.value.notificarCorreo === true,
 
       orden: Number(this.formularioActividad.value.orden),
 
@@ -269,6 +274,7 @@ export class ActividadesComponent implements OnInit, OnDestroy {
       unidadTiempo: actividad.unidadTiempo,
       frecuencia: actividad.frecuencia,
       estado: actividad.estado,
+      notificarCorreo: actividad.notificarCorreo ?? false,
       orden: this.actividades.findIndex((item) => item.id === actividad.id) + 1,
       fechaRealizacion: actividad.fechaRealizacion || this.fechaMinima,
       diasPersonalizados: actividad.diasPersonalizados ?? [],
@@ -344,6 +350,7 @@ export class ActividadesComponent implements OnInit, OnDestroy {
       unidadTiempo: 'minutos',
       frecuencia: 'D',
       estado: true,
+      notificarCorreo: false,
       orden: this.actividades.length + 1,
       fechaRealizacion: this.fechaMinima,
       diasPersonalizados: [],
