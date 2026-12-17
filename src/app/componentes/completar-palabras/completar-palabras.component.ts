@@ -1,3 +1,4 @@
+import { groupVerbs, isIrregular } from '../verb-patterns';
 import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -112,7 +113,11 @@ export class CompletarPalabrasComponent {
   // Dashboard de configuración
   gameStarted = false;
   reviewType: 'right' | 'meaning' = 'right';
-  wordOrder: 'random' | 'original' | 'decreciente' | 'ascending' | 'descending' = 'random';
+  get hasIrregularVerbs(): boolean {
+    return this.selectedCategories.some(isIrregular);
+  }
+
+  wordOrder: 'categories' | 'random' | 'original' | 'decreciente' | 'ascending' | 'descending' = 'random';
 
   // =========================================================
   // MENSAJE DE VALIDACIÓN DE CATEGORÍA
@@ -420,6 +425,10 @@ export class CompletarPalabrasComponent {
   // CAMBIO DE CATEGORÍAS SELECCIONADAS
   // =========================================================
   onCategoryChange(): void {
+    if (!this.hasIrregularVerbs && this.wordOrder === 'categories') {
+      this.wordOrder = 'random';
+    }
+
     this.categoryMessage = '';
     this.loadError = '';
 
@@ -598,6 +607,10 @@ export class CompletarPalabrasComponent {
     let orderedPairs = [...sourcePairs];
 
     switch (this.wordOrder) {
+      case 'categories':
+        orderedPairs = groupVerbs(orderedPairs);
+        break;
+
       // ===================================================
       // ALEATORIO
       // ===================================================

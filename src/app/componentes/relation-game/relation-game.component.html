@@ -114,6 +114,7 @@
             <option value="random">Aleatorio</option>
             <option value="original">Original</option>
             <option value="decreciente">Decreciente </option>
+            <option *ngIf="hasIrregularVerbs" value="categories">En grupos</option>
             <option value="ascending">Ascendente (A → Z)</option>
             <option value="descending">Descendente (Z → A)</option>
           </select>
@@ -367,7 +368,13 @@
 
           <!-- PALABRA -->
           <span class="word-text">
-            {{ word.text }}
+            @if (word.marks?.length) {
+              @for (letter of word.text; track $index) {
+                <span [style.color]="word.marks?.includes($index) ? 'red' : null">{{ letter }}</span>
+              }
+            } @else {
+              {{ word.text }}
+            }
           </span>
 
           <!-- PUNTO DE CONEXIÓN -->
@@ -389,7 +396,13 @@
 
           <!-- PALABRA -->
           <span class="word-text">
-            {{ word.text }}
+            @if (word.marks?.length) {
+              @for (letter of word.text; track $index) {
+                <span [style.color]="word.marks?.includes($index) ? 'red' : null">{{ letter }}</span>
+              }
+            } @else {
+              {{ word.text }}
+            }
           </span>
         </button>
       </div>

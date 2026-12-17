@@ -1,3 +1,4 @@
+import { groupVerbs, isIrregular, verbPattern } from '../verb-patterns';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -30,6 +31,8 @@ type GamePair = PairFirebase & {
    PALABRA QUE SE MUESTRA EN CADA COLUMNA
 \========================================================= */
 interface WordItem {
+  marks?: number[];
+  order?: number;
   id: string;
   text: string;
   image?: string;
@@ -152,7 +155,11 @@ export class RelationGameComponent implements AfterViewInit {
   // =========================================================
   // ORDEN DE LAS PALABRAS
   // =========================================================
-  wordOrder: 'random' | 'original' | 'decreciente' | 'ascending' | 'descending' = 'random';
+  get hasIrregularVerbs(): boolean {
+    return this.selectedCategories.some(isIrregular);
+  }
+
+  wordOrder: 'categories' | 'random' | 'original' | 'decreciente' | 'ascending' | 'descending' = 'random';
 
   // =========================================================
   // CONFIGURACIÓN DEL TRADUCTOR DE VOZ
@@ -386,6 +393,10 @@ export class RelationGameComponent implements AfterViewInit {
   // =========================================================
 
   onCategoryChange(): void {
+    if (!this.hasIrregularVerbs && this.wordOrder === 'categories') {
+      this.wordOrder = 'random';
+    }
+
     this.categoryMessage = '';
     this.loadError = '';
 
@@ -689,6 +700,10 @@ export class RelationGameComponent implements AfterViewInit {
     // ORDEN DE LAS PALABRAS
     // =========================================================
     switch (this.wordOrder) {
+      case 'categories':
+        preparedPairs = groupVerbs(preparedPairs);
+        break;
+
       // -------------------------------------------------------
       // ALEATORIO
       // -------------------------------------------------------
@@ -752,16 +767,25 @@ export class RelationGameComponent implements AfterViewInit {
     this.rightWords = [];
 
     this.pages.forEach((page) => {
-      const left: WordItem[] = page.map((pair) => ({
-        id: pair.id,
-        text: pair.left,
-        image: pair.image,
-      }));
-
-      const right: WordItem[] = page.map((pair) => ({
-        id: pair.id,
-        text: this.reviewType === 'meaning' ? pair.meaning : pair.right,
-      }));
+      const grouped = this.wordOrder === 'categories';
+      const left: WordItem[] = [];
+      const right: WordItem[] = [];
+      for (const pair of page) {
+        const pattern = grouped ? verbPattern(pair) : undefined;
+        const meaning = this.reviewType === 'meaning';
+        left.push({
+          id: pair.id,
+          text: pattern ? pair.left.trim() : pair.left,
+          image: pair.image,
+          marks: pattern?.left,
+        });
+        right.push({
+          id: pair.id,
+          text: meaning ? pair.meaning : pattern ? pair.right.trim() : pair.right,
+          marks: meaning ? undefined : pattern?.right,
+          order: pattern?.order,
+        });
+      }
 
       if (this.wordOrder === 'random') {
         this.leftWords.push(this.shuffle(left));
@@ -769,7 +793,12 @@ export class RelationGameComponent implements AfterViewInit {
         this.leftWords.push(left);
       }
 
-      this.rightWords.push(this.shuffle(right));
+      const answers = this.shuffle(right);
+      if (grouped) {
+        // Mantener el azar dentro de cada patrón.
+        answers.sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER));
+      }
+      this.rightWords.push(answers);
     });
 
     setTimeout(() => {
