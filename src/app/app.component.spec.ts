@@ -1,29 +1,21 @@
-import { TestBed } from '@angular/core/testing';
-import { AppComponent } from './app.component';
+﻿import { AppComponent } from './app.component';
+import { ServicioCrudFirebaseService } from './servicios/crud-firebase.service';
+import { RecordatoriosService } from './servicios/recordatorios.service';
 
 describe('AppComponent', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [AppComponent],
-    }).compileComponents();
-  });
+  it('inicia los servicios y detiene el cierre automatico al destruirse', () => {
+    const crud = jasmine.createSpyObj<ServicioCrudFirebaseService>('crud', [
+      'iniciarCierreAutomatico',
+      'detenerCierreAutomatico',
+    ]);
+    const recordatorios = jasmine.createSpyObj<RecordatoriosService>('recordatorios', ['iniciar']);
+    const app = new AppComponent(crud, recordatorios);
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
+    app.ngOnInit();
+    expect(crud.iniciarCierreAutomatico).toHaveBeenCalledTimes(1);
+    expect(recordatorios.iniciar).toHaveBeenCalledTimes(1);
 
-  it(`should have the 'ProyectoAngularBootstrap' title`, () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app.title).toEqual('ProyectoAngularBootstrap');
-  });
-
-  it('should render title', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, ProyectoAngularBootstrap');
+    app.ngOnDestroy();
+    expect(crud.detenerCierreAutomatico).toHaveBeenCalledTimes(1);
   });
 });

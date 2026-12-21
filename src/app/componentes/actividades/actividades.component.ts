@@ -59,7 +59,7 @@ export class ActividadesComponent implements OnInit, OnDestroy {
 
   // ORDENAMIENTO
 
-  ordenSeleccionado: 'ejecucion' | 'reciente' | 'alfabetico' = 'ejecucion';
+  ordenSeleccionado: 'ejecucion' | 'reciente' | 'alfabetico' = 'reciente';
 
   // PAGINACIÓN
 

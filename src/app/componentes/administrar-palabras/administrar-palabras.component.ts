@@ -1,3 +1,4 @@
+import { escapeHtml } from '../juegos-palabras/utilidades';
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
@@ -902,8 +903,8 @@ export class AdministrarPalabrasComponent {
         const imageHtml = pair.image
           ? `
           <img
-            src="${this.escapeHtml(pair.image)}"
-            alt="${this.escapeHtml(pair.left)}"
+            src="${escapeHtml(pair.image)}"
+            alt="${escapeHtml(pair.left)}"
             class="vocabulary-image"
           >
         `
@@ -918,19 +919,19 @@ export class AdministrarPalabrasComponent {
           </td>
 
           <td class="english-word">
-            ${this.escapeHtml(pair.left)}
+            ${escapeHtml(pair.left)}
           </td>
 
           <td>
-            ${this.escapeHtml(pair.right)}
+            ${escapeHtml(pair.right)}
           </td>
 
           <td>
-            ${this.escapeHtml(pair.meaning)}
+            ${escapeHtml(pair.meaning)}
           </td>
 
           <td>
-            ${this.escapeHtml(pair.categoriaPalabra)}
+            ${escapeHtml(pair.categoriaPalabra)}
           </td>
         </tr>
       `;
@@ -962,7 +963,7 @@ export class AdministrarPalabrasComponent {
       >
 
       <title>
-        Vocabulario - ${this.escapeHtml(category)}
+        Vocabulario - ${escapeHtml(category)}
       </title>
 
       <style>
@@ -1102,7 +1103,7 @@ export class AdministrarPalabrasComponent {
         <p class="category">
           Categoría:
           <strong>
-            ${this.escapeHtml(category)}
+            ${escapeHtml(category)}
           </strong>
         </p>
 
@@ -1174,15 +1175,6 @@ export class AdministrarPalabrasComponent {
   `);
 
     printWindow.document.close();
-  }
-
-  private escapeHtml(value: string | null | undefined): string {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
   }
 
   // =========================================================

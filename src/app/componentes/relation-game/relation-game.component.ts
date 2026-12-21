@@ -1,3 +1,4 @@
+import { shuffle, chunk, escapeHtml } from '../juegos-palabras/utilidades';
 import { groupVerbs, isIrregular, verbPattern } from '../verb-patterns';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -708,7 +709,7 @@ export class RelationGameComponent implements AfterViewInit {
       // ALEATORIO
       // -------------------------------------------------------
       case 'random':
-        preparedPairs = this.shuffle(preparedPairs);
+        preparedPairs = shuffle(preparedPairs);
         break;
 
       // -------------------------------------------------------
@@ -762,7 +763,7 @@ export class RelationGameComponent implements AfterViewInit {
 
     this.gamePairs = preparedPairs.slice(0, this.selectedPairCount);
     this.iniciarCronometro();
-    this.pages = this.chunk(this.gamePairs, this.rowsPerPage);
+    this.pages = chunk(this.gamePairs, this.rowsPerPage);
     this.leftWords = [];
     this.rightWords = [];
 
@@ -788,12 +789,12 @@ export class RelationGameComponent implements AfterViewInit {
       }
 
       if (this.wordOrder === 'random') {
-        this.leftWords.push(this.shuffle(left));
+        this.leftWords.push(shuffle(left));
       } else {
         this.leftWords.push(left);
       }
 
-      const answers = this.shuffle(right);
+      const answers = shuffle(right);
       if (grouped) {
         // Mantener el azar dentro de cada patrón.
         answers.sort((a, b) => (a.order ?? Number.MAX_SAFE_INTEGER) - (b.order ?? Number.MAX_SAFE_INTEGER));
@@ -1068,7 +1069,7 @@ export class RelationGameComponent implements AfterViewInit {
       return;
     }
 
-    this.hints = this.shuffle([...pendingPairs]).slice(0, 6);
+    this.hints = shuffle([...pendingPairs]).slice(0, 6);
 
     this.showHints = true;
 
@@ -1412,37 +1413,6 @@ export class RelationGameComponent implements AfterViewInit {
   }
 
   // =========================================================
-  // MEZCLAR ARRAY
-  // =========================================================
-  shuffle<T>(array: T[]): T[] {
-    const result = [...array];
-
-    for (let i = result.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [result[i], result[j]] = [result[j], result[i]];
-    }
-
-    return result;
-  }
-
-  // =========================================================
-  // DIVIDIR EN PÁGINAS
-  // =========================================================
-  chunk<T>(
-    array: T[],
-
-    size: number,
-  ): T[][] {
-    const result: T[][] = [];
-
-    for (let i = 0; i < array.length; i += size) {
-      result.push(array.slice(i, i + size));
-    }
-
-    return result;
-  }
-
-  // =========================================================
   // GUARDAR PUNTAJE
   // =========================================================
   guardarPuntaje(): void {
@@ -1636,16 +1606,16 @@ export class RelationGameComponent implements AfterViewInit {
             ${imageHtml}
           </td>
           <td class="english-word">
-            ${this.escapeHtml(pair.left)}
+            ${escapeHtml(pair.left)}
           </td>
           <td>
-            ${this.escapeHtml(pair.right)}
+            ${escapeHtml(pair.right)}
           </td>
           <td>
-            ${this.escapeHtml(pair.meaning)}
+            ${escapeHtml(pair.meaning)}
           </td>
           <td>
-            ${this.escapeHtml(pair.categoriaPalabra)}
+            ${escapeHtml(pair.categoriaPalabra)}
           </td>
         </tr>
       `;
@@ -1672,7 +1642,7 @@ export class RelationGameComponent implements AfterViewInit {
         name="viewport"
         content="width=device-width, initial-scale=1.0"
       >
-      <title>Vocabulario - ${this.escapeHtml(category)}</title>
+      <title>Vocabulario - ${escapeHtml(category)}</title>
       <style>
         @page {
           size: A4;
@@ -1774,7 +1744,7 @@ export class RelationGameComponent implements AfterViewInit {
         <p class="category">
           CategoriaPalabra:
           <strong>
-            ${this.escapeHtml(category)}
+            ${escapeHtml(category)}
           </strong>
         </p>
         <table>
@@ -1823,14 +1793,5 @@ export class RelationGameComponent implements AfterViewInit {
     </html>
   `);
     printWindow.document.close();
-  }
-
-  private escapeHtml(value: string | null | undefined): string {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
   }
 }
