@@ -1,1 +1,20 @@
-<p>login works!</p>
+<form class="card shadow-sm mx-auto my-4 p-4" style="max-width: 26rem" #form="ngForm"
+  (ngSubmit)="form.valid && ingresar()">
+  <h1 class="h4 mb-4">Iniciar Sesión</h1>
+  <label for="correo" class="form-label">Correo electrónico</label>
+  <input class="form-control mb-3" type="email" id="correo" name="correo" autocomplete="username" [(ngModel)]="correo"
+    required email>
+  <label for="clave" class="form-label">Contraseña</label>
+  <input class="form-control mb-2" [type]="mostrarClave ? 'text' : 'password'" id="clave" name="clave" autocomplete="current-password"
+    [(ngModel)]="clave" required>
+  <div class="form-check mb-3">
+    <input class="form-check-input" type="checkbox" id="mostrarClave" name="mostrarClave" [(ngModel)]="mostrarClave">
+    <label class="form-check-label" for="mostrarClave">Mostrar contraseña</label>
+  </div>
+  @if (error) {
+  <p role="alert" class="alert alert-danger">{{ error }}</p>
+  }
+  <button class="btn btn-primary" type="submit" [disabled]="form.invalid || pendiente">
+    {{ pendiente ? 'Verificando…' : 'Iniciar sesión' }}
+  </button>
+</form>

@@ -1,3 +1,4 @@
+import { getAuth, provideAuth } from '@angular/fire/auth';
 import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
 
@@ -22,6 +23,7 @@ export const appConfig: ApplicationConfig = {
     provideFirebaseApp(() =>
       initializeApp(firebaseConfig)
     ),
+    provideAuth(() => getAuth()),
     provideDatabase(() =>
       getDatabase()
     )

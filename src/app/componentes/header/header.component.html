@@ -17,12 +17,14 @@
             <li>
                 <a routerLink="/cuestionario-game" class="nav-link px-2">Cuestionario</a>
             </li>
+            @if (admin.esAdmin()) {
             <li>
                 <a routerLink="/administrar-palabras" class="nav-link px-2">Administrar Palabras</a>
             </li>
             <li>
                 <a routerLink="/administrar-cuestionario" class="nav-link px-2">Administrar Cuestionario</a>
             </li>
+            }
             <!-- <li><a routerLink="/gestion-eventos" class="nav-link px-2">Gestión de eventos</a></li> -->
         </ul>
 
@@ -55,15 +57,19 @@
                 </a>
             </li>
         </ul>
+        <div class="col-12 col-md-auto text-center">
+            @if (admin.esAdmin()) {
+            <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
+                <span class="text-break">{{ admin.correo() }}</span>
+                <button type="button" class="btn btn-danger" (click)="admin.salir()">Cerrar sesión</button>
+            </div>
+            } @else {
+            <a routerLink="/login" class="btn btn-outline-primary me-2">Login</a>
 
-        <div class="col-md-3 text-end">
-            <button type="button" routerLink="/login" class="btn btn-outline-primary me-2">
-                Login
-            </button>
-            <!-- <button type="button" routerLink="/registro" class="btn btn-primary">Registro</button> -->
             <button type="button" routerLink="/registro" class="btn btn-primary">
                 Registro
             </button>
+            }
         </div>
     </header>
 </div>

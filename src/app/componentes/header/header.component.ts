@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { AdminService } from '../../servicios/admin.service';
+import { Component, inject } from '@angular/core';
 import { RouterModule } from '@angular/router'; // Importar RouterModule
 
 @Component({
@@ -8,5 +9,6 @@ import { RouterModule } from '@angular/router'; // Importar RouterModule
   styleUrl: './header.component.css'
 })
 export class HeaderComponent {
+  readonly admin = inject(AdminService);
   title = 'Aprende Inglés Jugando';
 }

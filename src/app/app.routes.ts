@@ -1,3 +1,4 @@
+import { adminGuard } from './admin.guard';
 import { Routes } from '@angular/router';
 import { LoginComponent } from './componentes/login/login.component';
 import { RegistroComponent } from './componentes/registro/registro.component';
@@ -32,8 +33,8 @@ export const routes: Routes = [
   { path: 'relation-game', component: RelationGameComponent },
   { path: 'completar-palabras', component: CompletarPalabrasComponent },
   { path: 'ordenar-palabras', component: OrdenarPalabrasComponent },
-  { path: 'administrar-palabras', component: AdministrarPalabrasComponent },
-  { path: 'administrar-cuestionario', component: CrudCuestionarioComponent },
+  { path: 'administrar-palabras', canActivate: [adminGuard], component: AdministrarPalabrasComponent },
+  { path: 'administrar-cuestionario', canActivate: [adminGuard], component: CrudCuestionarioComponent },
   { path: 'cuestionario-game', component: JuegoCuestionarioComponent },
   { path: 'puntuacion', component: PuntuacionComponent },
   { path: '**', pathMatch: 'full', redirectTo: '' },
