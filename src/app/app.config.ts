@@ -1,5 +1,6 @@
 import { getAuth, provideAuth } from '@angular/fire/auth';
-import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
+import { ApplicationConfig, inject, provideAppInitializer, provideZoneChangeDetection } from '@angular/core';
+import { AdminService } from './servicios/admin.service';
 import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
@@ -24,6 +25,7 @@ export const appConfig: ApplicationConfig = {
       initializeApp(firebaseConfig)
     ),
     provideAuth(() => getAuth()),
+    provideAppInitializer(() => inject(AdminService).iniciar()),
     provideDatabase(() =>
       getDatabase()
     )

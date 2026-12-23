@@ -23,7 +23,12 @@ export class RecordatoriosService implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.detener();
+  }
+
+  detener(): void {
     this.cancelar?.();
+    this.cancelar = undefined;
     clearInterval(this.reloj);
     this.actividades = [];
   }
