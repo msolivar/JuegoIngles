@@ -1,5 +1,7 @@
 import {
   Component,
+  computed,
+  signal,
   OnInit,
   OnDestroy,
   AfterViewInit,
@@ -19,7 +21,7 @@ import {
   RegistroActividad,
   EstadisticaActividad,
   FRECUENCIAS,
-  Frecuencia
+  Frecuencia,
 } from '../../servicios/crud-firebase.service';
 
 @Component({
@@ -37,14 +39,50 @@ export class HistorialComponent implements OnInit, AfterViewInit, OnDestroy {
 
   registros: RegistroActividad[] = [];
 
-  historialActividad: RegistroActividad[] = [];
+  private readonly registrosPorPagina = 10;
+  private readonly botonesPorGrupo = 10;
+  private readonly historialActividad = signal<RegistroActividad[]>([]);
+  private readonly paginaDetalle = signal(1);
+
+  readonly detalle = computed(() => {
+    const historial = this.historialActividad();
+    const pagina = this.paginaDetalle();
+    const total = historial.length;
+    const totalPaginas = Math.ceil(total / this.registrosPorPagina);
+    const inicio = (pagina - 1) * this.registrosPorPagina;
+    const fin = Math.min(inicio + this.registrosPorPagina, total);
+
+    const grupo = Math.floor((pagina - 1) / this.botonesPorGrupo);
+    const primera = grupo * this.botonesPorGrupo + 1;
+    const ultima = Math.min(primera + this.botonesPorGrupo - 1, totalPaginas);
+    const paginas = Array.from(
+      { length: ultima - primera + 1 },
+      (_, i) => primera + i,
+    );
+
+    return {
+      pagina,
+      paginas,
+      totalPaginas,
+      total,
+      desde: inicio + 1,
+      hasta: fin,
+      registros: historial.slice(inicio, fin),
+    };
+  });
+
+  irAPaginaDetalle(pagina: number): void {
+    if (pagina >= 1 && pagina <= this.detalle().totalPaginas) {
+      this.paginaDetalle.set(pagina);
+    }
+  }
 
   idActividadSeleccionada: string = '';
 
   filtroFrecuencia: 'T' | 'D' | 'I' = 'T';
 
   frecuencias = FRECUENCIAS;
-  
+
   // BUSCADOR
 
   textoBusqueda: string = '';
@@ -301,10 +339,12 @@ export class HistorialComponent implements OnInit, AfterViewInit, OnDestroy {
   // ========================================
 
   actualizarHistorial(): void {
+    this.paginaDetalle.set(1);
+
     // VALIDAR ACTIVIDAD SELECCIONADA
 
     if (!this.idActividadSeleccionada) {
-      this.historialActividad = [];
+      this.historialActividad.set([]);
 
       this.estadisticas = {
         ultimaFechaCumplida: 'Sin registros',
@@ -323,11 +363,15 @@ export class HistorialComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // OBTENER HISTORIAL DE LA ACTIVIDAD
 
-    this.historialActividad = this.registros
+    const historial = this.registros
       .filter(
         (registro) => registro.idActividad === this.idActividadSeleccionada,
       )
-      .sort((a, b) => b.fecha.localeCompare(a.fecha));
+      .sort(
+        (a, b) =>
+          b.fecha.localeCompare(a.fecha) || b.hora.localeCompare(a.hora),
+      );
+    this.historialActividad.set(historial);
 
     // CALCULAR ESTADÍSTICAS
 

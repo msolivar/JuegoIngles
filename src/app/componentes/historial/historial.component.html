@@ -1,3 +1,5 @@
+@let resumenDetalle = detalle();
+
 <div class="contenedor">
     <!-- FILTROS -->
 
@@ -234,7 +236,7 @@
     <div class="tarjeta" [hidden]="!actividadSeleccionada">
         <h2>Últimos 10 registros</h2>
 
-        <p *ngIf="historialActividad.length === 0">
+        <p *ngIf="resumenDetalle.total === 0">
             No existen registros para graficar.
         </p>
 
@@ -248,11 +250,35 @@
     <div class="tarjeta" [hidden]="!actividadSeleccionada">
         <h2>Detalle del historial</h2>
 
-        <div *ngIf="historialActividad.length === 0">
+        <nav class="mb-3" *ngIf="resumenDetalle.totalPaginas > 0" aria-label="Páginas del detalle del historial">
+            <div class="paginacion">
+                <button type="button" class="btn-navegacion" [disabled]="resumenDetalle.pagina === 1"
+                    (click)="irAPaginaDetalle(resumenDetalle.pagina - 1)">◀ Anterior</button>
+                <button type="button" class="btn-pagina" *ngFor="let pagina of resumenDetalle.paginas"
+                    [class.pagina-activa]="pagina === resumenDetalle.pagina"
+                    [attr.aria-current]="pagina === resumenDetalle.pagina ? 'page' : null"
+                    [attr.aria-label]="'Página ' + pagina" (click)="irAPaginaDetalle(pagina)">
+                    {{ pagina }}
+                </button>
+                <button type="button" class="btn-navegacion"
+                    [disabled]="resumenDetalle.pagina === resumenDetalle.totalPaginas"
+                    (click)="irAPaginaDetalle(resumenDetalle.pagina + 1)">Siguiente ▶</button>
+            </div>
+            <div aria-live="polite">
+                <div class="informacion-pagina">Página {{ resumenDetalle.pagina }} de {{ resumenDetalle.totalPaginas }}
+                </div>
+                <div class="informacion-pagina">
+                    Registros {{ resumenDetalle.desde }}–{{ resumenDetalle.hasta }}
+                    de {{ resumenDetalle.total }}
+                </div>
+            </div>
+        </nav>
+
+        <div *ngIf="resumenDetalle.total === 0">
             No hay registros de cumplimiento.
         </div>
 
-        <div class="tabla-contenedor" *ngIf="historialActividad.length > 0">
+        <div class="tabla-contenedor" *ngIf="resumenDetalle.total > 0">
             <table>
                 <thead>
                     <tr>
@@ -273,7 +299,7 @@
                 </thead>
 
                 <tbody>
-                    <tr *ngFor="let registro of historialActividad">
+                    <tr *ngFor="let registro of resumenDetalle.registros">
                         <td>
                             {{ registro.fecha }}
                         </td>
